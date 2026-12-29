@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import type { RecipeIngredientInput, RecipeInput, UnitCode, UnitOption } from '../api'
+import type { MealCode, RecipeIngredientInput, RecipeInput, UnitCode, UnitOption } from '../api'
 import { getErrorMessage } from '../format'
+import { MEALS } from '../meals'
 
 interface RecipeFormProps {
   units: UnitOption[]
@@ -23,6 +24,7 @@ export function RecipeForm({ units, onCreate, onCancel }: RecipeFormProps) {
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [cookingTime, setCookingTime] = useState('')
+  const [meal, setMeal] = useState<MealCode>('BREAKFAST')
   const [ingredients, setIngredients] = useState<IngredientRow[]>([
     { key: 0, name: '', quantity: '', unit: defaultUnit },
   ])
@@ -93,6 +95,7 @@ export function RecipeForm({ units, onCreate, onCancel }: RecipeFormProps) {
         title: trimmedTitle,
         description: description.trim(),
         cookingTimeMinutes: parsedTime,
+        meal,
         ingredients: parsedIngredients,
         steps,
       })
@@ -126,6 +129,17 @@ export function RecipeForm({ units, onCreate, onCancel }: RecipeFormProps) {
             />
           </label>
         </div>
+
+        <label className="field">
+          <span>Приём пищи</span>
+          <select value={meal} onChange={(event) => setMeal(event.target.value as MealCode)}>
+            {MEALS.map((option) => (
+              <option key={option.code} value={option.code}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </label>
 
         <label className="field">
           <span>Описание</span>

@@ -9,6 +9,8 @@ export type UnitCode =
   | 'TEASPOON'
   | 'TABLESPOON'
 
+export type MealCode = 'BREAKFAST' | 'LUNCH' | 'DINNER'
+
 export interface UnitOption {
   code: UnitCode
   label: string
@@ -51,6 +53,7 @@ export interface RecipeInput {
   title: string
   description: string
   cookingTimeMinutes: number
+  meal: MealCode
   ingredients: RecipeIngredientInput[]
   steps: string[]
 }
@@ -60,6 +63,7 @@ export interface RecipeView {
   title: string
   description: string
   cookingTimeMinutes: number
+  meal: MealCode
   ingredients: IngredientView[]
   steps: string[]
   canCook: boolean

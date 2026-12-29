@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { RecipeInput, RecipeView, UnitOption } from '../api'
 import { formatDateRu, formatQuantity, getErrorMessage, toIsoDate, unitLabel } from '../format'
+import { MEALS } from '../meals'
 import { RecipeForm } from './RecipeForm'
 
 type Filter = 'all' | 'cookable' | 'missing'
@@ -85,6 +86,13 @@ export function RecipesTab({
     return true
   })
 
+  const mealGroups = MEALS
+    .map((meal) => ({
+      ...meal,
+      recipes: visibleRecipes.filter((recipe) => recipe.meal === meal.code),
+    }))
+    .filter((group) => group.recipes.length > 0)
+
   const handleDelete = async (recipe: RecipeView) => {
     if (deletingId !== null) return
     setActionError(null)
@@ -143,140 +151,156 @@ export function RecipesTab({
             : 'В этой категории пока нет рецептов.'}
         </p>
       ) : (
-        <div className="recipes-grid">
-          {visibleRecipes.map((recipe) => (
-            <article
-              key={recipe.id}
-              className={recipe.canCook ? 'card recipe-card recipe-ready' : 'card recipe-card'}
+        <div className="meal-groups">
+          {mealGroups.map((group) => (
+            <section
+              key={group.code}
+              className="meal-group"
+              aria-labelledby={`meal-group-${group.code}`}
             >
-              <header className="recipe-header">
-                <div>
-                  <h3>{recipe.title}</h3>
-                  <p className="recipe-meta">
-                    {recipe.cookingTimeMinutes > 0 && `⏱ ${recipe.cookingTimeMinutes} мин · `}
-                    {recipe.ingredients.length} ингредиентов
-                  </p>
-                </div>
-                <span className={recipe.canCook ? 'badge badge-ready' : 'badge badge-missing'}>
-                  {recipe.canCook ? 'Можно готовить' : `Не хватает: ${recipe.missing.length}`}
-                </span>
-              </header>
-
-              {recipe.description && <p className="recipe-description">{recipe.description}</p>}
-
-              <ul className="ingredient-list">
-                {recipe.ingredients.map((ingredient, index) => (
-                  <li
-                    key={`${ingredient.name}-${index}`}
-                    className={ingredient.covered ? 'ingredient covered' : 'ingredient uncovered'}
-                  >
-                    <span aria-hidden="true">{ingredient.covered ? '✓' : '✗'}</span>
-                    <span>{ingredient.name}</span>
-                    <span className="ingredient-amount">
-                      {formatQuantity(ingredient.quantity)} {unitLabel(units, ingredient.unit)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-
-              {recipe.missing.length > 0 && (
-                <div className="missing-box">
-                  <strong>Нужно докупить:</strong>
-                  <ul>
-                    {recipe.missing.map((item, index) => (
-                      <li key={`${item.name}-${index}`}>
-                        {item.name} — {formatQuantity(item.quantity)} {unitLabel(units, item.unit)}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
-              <details className="recipe-steps">
-                <summary>Рецепт приготовления</summary>
-                <ol>
-                  {recipe.steps.map((step, index) => (
-                    <li key={index}>{step}</li>
-                  ))}
-                </ol>
-              </details>
-
-              <div className="recipe-footer">
-                <label className="select-recipe">
-                  <input
-                    type="checkbox"
-                    checked={selectedIds.includes(recipe.id)}
-                    onChange={() => onToggleSelected(recipe.id)}
-                  />
-                  <span>Добавить в список покупок</span>
-                </label>
-                <button
-                  type="button"
-                  className="btn btn-small btn-danger"
-                  onClick={() => handleDelete(recipe)}
-                  disabled={deletingId === recipe.id}
-                >
-                  {deletingId === recipe.id ? 'Удаляем…' : 'Удалить'}
-                </button>
+              <div className="meal-group-header">
+                <h2 id={`meal-group-${group.code}`} className="meal-group-title">
+                  {group.label}
+                </h2>
+                <span className="meal-group-count">{group.recipes.length}</span>
               </div>
-
-              <div className="cook-box">
-                <div className="cook-controls">
-                  <label className="cook-date-label">
-                    <span>Когда приготовили:</span>
-                    <input
-                      type="date"
-                      className="cook-date"
-                      value={cookDates[recipe.id] ?? todayIso}
-                      onChange={(event) => {
-                        const value = event.target.value
-                        setCookDates((previous) => ({ ...previous, [recipe.id]: value }))
-                        if (cookFeedback?.id === recipe.id) setCookFeedback(null)
-                      }}
-                      aria-label={`Когда приготовили: ${recipe.title}`}
-                      disabled={cookingId === recipe.id}
-                    />
-                  </label>
-                  <button
-                    type="button"
-                    className="btn btn-primary btn-small"
-                    onClick={() => void handleCook(recipe)}
-                    disabled={!recipe.canCook || cookingId !== null}
-                    title={
-                      recipe.canCook
-                        ? 'Списать продукты с кухни и записать блюдо в календарь'
-                        : 'Не хватает продуктов — сначала докупите их'
-                    }
+              <div className="recipes-grid">
+                {group.recipes.map((recipe) => (
+                  <article
+                    key={recipe.id}
+                    className={recipe.canCook ? 'card recipe-card recipe-ready' : 'card recipe-card'}
                   >
-                    {cookingId === recipe.id ? 'Готовим…' : 'Приготовить'}
-                  </button>
-                </div>
-                {!recipe.canCook && (
-                  <p className="cook-hint">
-                    Приготовить можно, когда на кухне хватает всех продуктов.
-                  </p>
-                )}
-                {cookFeedback?.id === recipe.id && (
-                  <p
-                    className={
-                      cookFeedback.kind === 'error'
-                        ? 'cook-feedback cook-feedback-error'
-                        : 'cook-feedback'
-                    }
-                  >
-                    {cookFeedback.text}
-                    {cookFeedback.kind === 'success' && (
-                      <>
-                        {' '}
-                        <button type="button" className="link-button" onClick={onGoToCalendar}>
-                          Открыть календарь
-                        </button>
-                      </>
+                    <header className="recipe-header">
+                      <div>
+                        <h3>{recipe.title}</h3>
+                        <p className="recipe-meta">
+                          {recipe.cookingTimeMinutes > 0 && `⏱ ${recipe.cookingTimeMinutes} мин · `}
+                          {recipe.ingredients.length} ингредиентов
+                        </p>
+                      </div>
+                      <span className={recipe.canCook ? 'badge badge-ready' : 'badge badge-missing'}>
+                        {recipe.canCook ? 'Можно готовить' : `Не хватает: ${recipe.missing.length}`}
+                      </span>
+                    </header>
+      
+                    {recipe.description && <p className="recipe-description">{recipe.description}</p>}
+      
+                    <ul className="ingredient-list">
+                      {recipe.ingredients.map((ingredient, index) => (
+                        <li
+                          key={`${ingredient.name}-${index}`}
+                          className={ingredient.covered ? 'ingredient covered' : 'ingredient uncovered'}
+                        >
+                          <span aria-hidden="true">{ingredient.covered ? '✓' : '✗'}</span>
+                          <span>{ingredient.name}</span>
+                          <span className="ingredient-amount">
+                            {formatQuantity(ingredient.quantity)} {unitLabel(units, ingredient.unit)}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+      
+                    {recipe.missing.length > 0 && (
+                      <div className="missing-box">
+                        <strong>Нужно докупить:</strong>
+                        <ul>
+                          {recipe.missing.map((item, index) => (
+                            <li key={`${item.name}-${index}`}>
+                              {item.name} — {formatQuantity(item.quantity)} {unitLabel(units, item.unit)}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
                     )}
-                  </p>
-                )}
+      
+                    <details className="recipe-steps">
+                      <summary>Рецепт приготовления</summary>
+                      <ol>
+                        {recipe.steps.map((step, index) => (
+                          <li key={index}>{step}</li>
+                        ))}
+                      </ol>
+                    </details>
+      
+                    <div className="recipe-footer">
+                      <label className="select-recipe">
+                        <input
+                          type="checkbox"
+                          checked={selectedIds.includes(recipe.id)}
+                          onChange={() => onToggleSelected(recipe.id)}
+                        />
+                        <span>Добавить в список покупок</span>
+                      </label>
+                      <button
+                        type="button"
+                        className="btn btn-small btn-danger"
+                        onClick={() => handleDelete(recipe)}
+                        disabled={deletingId === recipe.id}
+                      >
+                        {deletingId === recipe.id ? 'Удаляем…' : 'Удалить'}
+                      </button>
+                    </div>
+      
+                    <div className="cook-box">
+                      <div className="cook-controls">
+                        <label className="cook-date-label">
+                          <span>Когда приготовили:</span>
+                          <input
+                            type="date"
+                            className="cook-date"
+                            value={cookDates[recipe.id] ?? todayIso}
+                            onChange={(event) => {
+                              const value = event.target.value
+                              setCookDates((previous) => ({ ...previous, [recipe.id]: value }))
+                              if (cookFeedback?.id === recipe.id) setCookFeedback(null)
+                            }}
+                            aria-label={`Когда приготовили: ${recipe.title}`}
+                            disabled={cookingId === recipe.id}
+                          />
+                        </label>
+                        <button
+                          type="button"
+                          className="btn btn-primary btn-small"
+                          onClick={() => void handleCook(recipe)}
+                          disabled={!recipe.canCook || cookingId !== null}
+                          title={
+                            recipe.canCook
+                              ? 'Списать продукты с кухни и записать блюдо в календарь'
+                              : 'Не хватает продуктов — сначала докупите их'
+                          }
+                        >
+                          {cookingId === recipe.id ? 'Готовим…' : 'Приготовить'}
+                        </button>
+                      </div>
+                      {!recipe.canCook && (
+                        <p className="cook-hint">
+                          Приготовить можно, когда на кухне хватает всех продуктов.
+                        </p>
+                      )}
+                      {cookFeedback?.id === recipe.id && (
+                        <p
+                          className={
+                            cookFeedback.kind === 'error'
+                              ? 'cook-feedback cook-feedback-error'
+                              : 'cook-feedback'
+                          }
+                        >
+                          {cookFeedback.text}
+                          {cookFeedback.kind === 'success' && (
+                            <>
+                              {' '}
+                              <button type="button" className="link-button" onClick={onGoToCalendar}>
+                                Открыть календарь
+                              </button>
+                            </>
+                          )}
+                        </p>
+                      )}
+                    </div>
+                  </article>
+                ))}
               </div>
-            </article>
+            </section>
           ))}
         </div>
       )}
