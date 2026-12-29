@@ -41,6 +41,20 @@ export interface MissingItem {
   unit: UnitCode
 }
 
+export interface RecipeIngredientInput {
+  name: string
+  quantity: number
+  unit: UnitCode
+}
+
+export interface RecipeInput {
+  title: string
+  description: string
+  cookingTimeMinutes: number
+  ingredients: RecipeIngredientInput[]
+  steps: string[]
+}
+
 export interface RecipeView {
   id: number
   title: string
@@ -121,6 +135,10 @@ export const api = {
     request<void>(`/api/products/${id}`, { method: 'DELETE' }),
 
   getRecipes: () => request<RecipeView[]>('/api/recipes'),
+  createRecipe: (input: RecipeInput) =>
+    request<RecipeView>('/api/recipes', { method: 'POST', body: JSON.stringify(input) }),
+  deleteRecipe: (id: number) =>
+    request<void>(`/api/recipes/${id}`, { method: 'DELETE' }),
   getShoppingList: (recipeIds: number[]) =>
     request<ShoppingListResponse>('/api/shopping-list', {
       method: 'POST',

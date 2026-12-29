@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import type { RecipeView, UnitOption } from '../api'
-import { formatQuantity, unitLabel } from '../format'
+import type { RecipeInput, RecipeView, UnitOption } from '../api'
+import { formatQuantity, getErrorMessage, unitLabel } from '../format'
+import { RecipeForm } from './RecipeForm'
 
 type Filter = 'all' | 'cookable' | 'missing'
 
@@ -9,10 +10,22 @@ interface RecipesTabProps {
   units: UnitOption[]
   selectedIds: number[]
   onToggleSelected: (id: number) => void
+  onCreateRecipe: (input: RecipeInput) => Promise<void>
+  onDeleteRecipe: (id: number) => Promise<void>
 }
 
-export function RecipesTab({ recipes, units, selectedIds, onToggleSelected }: RecipesTabProps) {
+export function RecipesTab({
+  recipes,
+  units,
+  selectedIds,
+  onToggleSelected,
+  onCreateRecipe,
+  onDeleteRecipe,
+}: RecipesTabProps) {
   const [filter, setFilter] = useState<Filter>('all')
+  const [showForm, setShowForm] = useState(false)
+  const [actionError, setActionError] = useState<string | null>(null)
+  const [deletingId, setDeletingId] = useState<number | null>(null)
 
   const cookableCount = recipes.filter((recipe) => recipe.canCook).length
   const missingCount = recipes.length - cookableCount
@@ -29,23 +42,63 @@ export function RecipesTab({ recipes, units, selectedIds, onToggleSelected }: Re
     return true
   })
 
+  const handleDelete = async (recipe: RecipeView) => {
+    if (deletingId !== null) return
+    setActionError(null)
+    setDeletingId(recipe.id)
+    try {
+      await onDeleteRecipe(recipe.id)
+    } catch (error) {
+      setActionError(getErrorMessage(error))
+    } finally {
+      setDeletingId(null)
+    }
+  }
+
   return (
     <div className="tab-layout">
-      <div className="filter-row">
-        {filters.map((item) => (
-          <button
-            key={item.value}
-            type="button"
-            className={filter === item.value ? 'chip chip-active' : 'chip'}
-            onClick={() => setFilter(item.value)}
-          >
-            {item.label}
-          </button>
-        ))}
+      <div className="recipes-toolbar">
+        <div className="filter-row">
+          {filters.map((item) => (
+            <button
+              key={item.value}
+              type="button"
+              className={filter === item.value ? 'chip chip-active' : 'chip'}
+              onClick={() => setFilter(item.value)}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+        <button
+          type="button"
+          className={showForm ? 'btn btn-ghost' : 'btn btn-primary'}
+          onClick={() => setShowForm((previous) => !previous)}
+        >
+          {showForm ? 'Скрыть форму' : '+ Добавить рецепт'}
+        </button>
       </div>
 
+      {showForm && (
+        <RecipeForm
+          units={units}
+          onCancel={() => setShowForm(false)}
+          onCreate={async (input) => {
+            await onCreateRecipe(input)
+            setShowForm(false)
+            setFilter('all')
+          }}
+        />
+      )}
+
+      {actionError && <p className="form-error">{actionError}</p>}
+
       {visibleRecipes.length === 0 ? (
-        <p className="empty">В этой категории пока нет рецептов.</p>
+        <p className="empty">
+          {recipes.length === 0
+            ? 'Рецептов пока нет — нажмите «Добавить рецепт».'
+            : 'В этой категории пока нет рецептов.'}
+        </p>
       ) : (
         <div className="recipes-grid">
           {visibleRecipes.map((recipe) => (
@@ -57,7 +110,8 @@ export function RecipesTab({ recipes, units, selectedIds, onToggleSelected }: Re
                 <div>
                   <h3>{recipe.title}</h3>
                   <p className="recipe-meta">
-                    ⏱ {recipe.cookingTimeMinutes} мин · {recipe.ingredients.length} ингредиентов
+                    {recipe.cookingTimeMinutes > 0 && `⏱ ${recipe.cookingTimeMinutes} мин · `}
+                    {recipe.ingredients.length} ингредиентов
                   </p>
                 </div>
                 <span className={recipe.canCook ? 'badge badge-ready' : 'badge badge-missing'}>
@@ -65,7 +119,7 @@ export function RecipesTab({ recipes, units, selectedIds, onToggleSelected }: Re
                 </span>
               </header>
 
-              <p className="recipe-description">{recipe.description}</p>
+              {recipe.description && <p className="recipe-description">{recipe.description}</p>}
 
               <ul className="ingredient-list">
                 {recipe.ingredients.map((ingredient, index) => (
@@ -104,14 +158,24 @@ export function RecipesTab({ recipes, units, selectedIds, onToggleSelected }: Re
                 </ol>
               </details>
 
-              <label className="select-recipe">
-                <input
-                  type="checkbox"
-                  checked={selectedIds.includes(recipe.id)}
-                  onChange={() => onToggleSelected(recipe.id)}
-                />
-                <span>Добавить в список покупок</span>
-              </label>
+              <div className="recipe-footer">
+                <label className="select-recipe">
+                  <input
+                    type="checkbox"
+                    checked={selectedIds.includes(recipe.id)}
+                    onChange={() => onToggleSelected(recipe.id)}
+                  />
+                  <span>Добавить в список покупок</span>
+                </label>
+                <button
+                  type="button"
+                  className="btn btn-small btn-danger"
+                  onClick={() => handleDelete(recipe)}
+                  disabled={deletingId === recipe.id}
+                >
+                  {deletingId === recipe.id ? 'Удаляем…' : 'Удалить'}
+                </button>
+              </div>
             </article>
           ))}
         </div>

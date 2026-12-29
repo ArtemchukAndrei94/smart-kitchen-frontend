@@ -4,6 +4,7 @@ import { api } from './api'
 import type {
   Product,
   ProductInput,
+  RecipeInput,
   RecipeView,
   ShoppingListResponse,
   UnitOption,
@@ -97,6 +98,29 @@ function App() {
     [refreshStock],
   )
 
+  const refreshRecipes = useCallback(async () => {
+    const recipesData = await api.getRecipes()
+    setRecipes(recipesData)
+    setDataVersion((version) => version + 1)
+  }, [])
+
+  const handleCreateRecipe = useCallback(
+    async (input: RecipeInput) => {
+      await api.createRecipe(input)
+      await refreshRecipes()
+    },
+    [refreshRecipes],
+  )
+
+  const handleDeleteRecipe = useCallback(
+    async (id: number) => {
+      await api.deleteRecipe(id)
+      setSelectedIds((previous) => previous.filter((item) => item !== id))
+      await refreshRecipes()
+    },
+    [refreshRecipes],
+  )
+
   const toggleSelected = useCallback((id: number) => {
     setSelectedIds((previous) =>
       previous.includes(id) ? previous.filter((item) => item !== id) : [...previous, id],
@@ -145,7 +169,7 @@ function App() {
   if (loading) {
     return (
       <div className="app-shell">
-        <p className="state-message">Загружаем холодильник…</p>
+        <p className="state-message">Загружаем кухню…</p>
       </div>
     )
   }
@@ -174,11 +198,11 @@ function App() {
       <header className="app-header">
         <div className="brand">
           <span className="brand-icon" aria-hidden="true">
-            🧊
+            🍳
           </span>
           <div>
-            <h1>Умный холодильник</h1>
-            <p className="muted">Что есть дома, что приготовить и что докупить</p>
+            <h1>Умная кухня</h1>
+            <p className="muted">Что есть на кухне, что приготовить и что докупить</p>
           </div>
         </div>
 
@@ -225,6 +249,8 @@ function App() {
             units={units}
             selectedIds={selectedIds}
             onToggleSelected={toggleSelected}
+            onCreateRecipe={handleCreateRecipe}
+            onDeleteRecipe={handleDeleteRecipe}
           />
         )}
 
