@@ -6,6 +6,7 @@ import type {
   ProductInput,
   RecipeInput,
   RecipeView,
+  ShoppingListItem,
   ShoppingListResponse,
   UnitOption,
 } from './api'
@@ -35,6 +36,9 @@ function App() {
   const [loadError, setLoadError] = useState<string | null>(null)
 
   const [shoppingResult, setShoppingResult] = useState<ShoppingResult | null>(null)
+
+  // Что уже отмечено купленным за этот «поход в магазин» — чтобы показать это отдельным списком.
+  const [purchasedItems, setPurchasedItems] = useState<ShoppingListItem[]>([])
 
   // Меняется после любого изменения продуктов — чтобы пересчитать список покупок.
   const [dataVersion, setDataVersion] = useState(0)
@@ -129,6 +133,24 @@ function App() {
 
   const removeSelected = useCallback((id: number) => {
     setSelectedIds((previous) => previous.filter((item) => item !== id))
+  }, [])
+
+  const handlePurchaseItem = useCallback(
+    async (item: ShoppingListItem) => {
+      await api.purchaseProduct({ name: item.name, quantity: item.quantity, unit: item.unit })
+      await refreshStock()
+      setPurchasedItems((previous) => [
+        ...previous.filter(
+          (purchased) => purchased.name !== item.name || purchased.unit !== item.unit,
+        ),
+        item,
+      ])
+    },
+    [refreshStock],
+  )
+
+  const clearPurchasedItems = useCallback(() => {
+    setPurchasedItems([])
   }, [])
 
   useEffect(() => {
@@ -262,6 +284,9 @@ function App() {
             loading={effectiveShoppingLoading}
             error={currentShopping?.error ?? null}
             units={units}
+            purchasedItems={purchasedItems}
+            onPurchase={handlePurchaseItem}
+            onClearPurchased={clearPurchasedItems}
             onRemove={removeSelected}
             onGoToRecipes={() => setTab('recipes')}
           />

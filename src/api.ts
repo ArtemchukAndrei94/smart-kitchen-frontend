@@ -85,6 +85,12 @@ export interface ShoppingListResponse {
   recipes: RecipeSummary[]
 }
 
+export interface PurchaseInput {
+  name: string
+  quantity: number
+  unit: UnitCode
+}
+
 export class ApiError extends Error {
   status: number
 
@@ -143,5 +149,11 @@ export const api = {
     request<ShoppingListResponse>('/api/shopping-list', {
       method: 'POST',
       body: JSON.stringify({ recipeIds }),
+    }),
+  /** Отметить позицию купленной: backend добавит её к продуктам на кухне. */
+  purchaseProduct: (input: PurchaseInput) =>
+    request<Product>('/api/shopping-list/purchase', {
+      method: 'POST',
+      body: JSON.stringify(input),
     }),
 }
