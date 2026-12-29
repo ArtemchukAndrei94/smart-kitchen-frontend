@@ -5,9 +5,9 @@
 
 ## Запуск
 
-1. Запустите backend из соседнего проекта `../gpt-backend` на порту `8080` (данные хранятся в файловой базе H2 `../gpt-backend/data/smart-kitchen.mv.db`):
+1. Запустите backend из соседнего проекта `../backend` на порту `8080` (данные хранятся в файловой базе H2 `../backend/data/smart-kitchen.mv.db`):
    ```powershell
-   cd ..\gpt-backend
+   cd ..\backend
    $env:JAVA_HOME='C:\Users\artem\.jdks\ms-25.0.4.1'
    .\gradlew.bat bootRun
    ```
