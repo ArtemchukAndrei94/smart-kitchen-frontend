@@ -17,7 +17,7 @@ Backend запускается отдельно из `..\backend` (см. его 
 
 - Интерфейс и README — по-русски; формулировки «на кухне».
 - Вкладка «Продукты» — компонент `ProductsTab.tsx` (идентификатор вкладки `products`).
-- Рецепты группируются по приёмам пищи (`BREAKFAST`, `LUNCH`, `DINNER`); порядок и подписи — в `src/meals.ts`, поле `meal` обязательно в `RecipeInput` и приходит в `RecipeView`.
+- Рецепты переключаются табами по приёмам пищи (`BREAKFAST`, `LUNCH`, `DINNER`, `role="tablist"` в `RecipesTab.tsx`); порядок и подписи — в `src/meals.ts`, поле `meal` обязательно в `RecipeInput` и приходит в `RecipeView`.
 - Типы DTO и запросы — в `src/api.ts`, синхронизировать с backend-DTO (`CookedDish`, `Recipe` и т.д.).
 - Форматирование количеств, дат и месяцев — в `src/format.ts`, не дублировать по компонентам.
 - После правок `npm run lint` и `npm run build` должны быть чистыми (без предупреждений).
