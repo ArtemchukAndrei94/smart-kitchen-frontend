@@ -11,12 +11,12 @@ import type {
   UnitOption,
 } from './api'
 import { CalendarTab } from './components/CalendarTab'
-import { FridgeTab } from './components/FridgeTab'
+import { ProductsTab } from './components/ProductsTab'
 import { RecipesTab } from './components/RecipesTab'
 import { ShoppingListTab } from './components/ShoppingListTab'
 import { getErrorMessage } from './format'
 
-type Tab = 'fridge' | 'recipes' | 'shopping' | 'calendar'
+type Tab = 'products' | 'recipes' | 'shopping' | 'calendar'
 
 interface ShoppingResult {
   ids: number[]
@@ -26,7 +26,7 @@ interface ShoppingResult {
 }
 
 function App() {
-  const [tab, setTab] = useState<Tab>('fridge')
+  const [tab, setTab] = useState<Tab>('products')
 
   const [units, setUnits] = useState<UnitOption[]>([])
   const [products, setProducts] = useState<Product[]>([])
@@ -250,8 +250,8 @@ function App() {
         <nav className="tabs" aria-label="Разделы">
           <button
             type="button"
-            className={tab === 'fridge' ? 'tab tab-active' : 'tab'}
-            onClick={() => setTab('fridge')}
+            className={tab === 'products' ? 'tab tab-active' : 'tab'}
+            onClick={() => setTab('products')}
           >
             Продукты <span className="tab-count">{products.length}</span>
           </button>
@@ -281,8 +281,8 @@ function App() {
       </header>
 
       <main>
-        {tab === 'fridge' && (
-          <FridgeTab
+        {tab === 'products' && (
+          <ProductsTab
             products={products}
             units={units}
             onCreate={handleCreateProduct}

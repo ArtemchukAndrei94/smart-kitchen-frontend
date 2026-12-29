@@ -3,7 +3,7 @@ import type { FormEvent } from 'react'
 import type { Product, ProductInput, UnitCode, UnitOption } from '../api'
 import { formatQuantity, getErrorMessage, unitLabel } from '../format'
 
-interface FridgeTabProps {
+interface ProductsTabProps {
   products: Product[]
   units: UnitOption[]
   onCreate: (input: ProductInput) => Promise<void>
@@ -11,7 +11,7 @@ interface FridgeTabProps {
   onDelete: (id: number) => Promise<void>
 }
 
-export function FridgeTab({ products, units, onCreate, onUpdate, onDelete }: FridgeTabProps) {
+export function ProductsTab({ products, units, onCreate, onUpdate, onDelete }: ProductsTabProps) {
   const defaultUnit = units[0]?.code ?? 'PIECE'
 
   const [name, setName] = useState('')

@@ -43,7 +43,7 @@ src/
 ├── App.tsx              # состояние приложения, вкладки, загрузка данных
 ├── App.css / index.css  # стили
 └── components/
-    ├── FridgeTab.tsx       # вкладка «Продукты»
+    ├── ProductsTab.tsx     # вкладка «Продукты»
     ├── RecipesTab.tsx      # вкладка «Рецепты» (и отметка «Приготовить»)
     ├── RecipeForm.tsx      # форма создания своего рецепта
     ├── ShoppingListTab.tsx # вкладка «Список покупок»
