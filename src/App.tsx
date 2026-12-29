@@ -4,9 +4,9 @@ import { api } from './api'
 import type {
   Product,
   ProductInput,
+  PurchaseInput,
   RecipeInput,
   RecipeView,
-  ShoppingListItem,
   ShoppingListResponse,
   UnitOption,
 } from './api'
@@ -37,8 +37,8 @@ function App() {
 
   const [shoppingResult, setShoppingResult] = useState<ShoppingResult | null>(null)
 
-  // Что уже отмечено купленным за этот «поход в магазин» — чтобы показать это отдельным списком.
-  const [purchasedItems, setPurchasedItems] = useState<ShoppingListItem[]>([])
+  // Что уже отмечено купленным за этот «поход в магазин» — фактически купленные количества.
+  const [purchasedItems, setPurchasedItems] = useState<PurchaseInput[]>([])
 
   // Меняется после любого изменения продуктов — чтобы пересчитать список покупок.
   const [dataVersion, setDataVersion] = useState(0)
@@ -136,15 +136,24 @@ function App() {
   }, [])
 
   const handlePurchaseItem = useCallback(
-    async (item: ShoppingListItem) => {
-      await api.purchaseProduct({ name: item.name, quantity: item.quantity, unit: item.unit })
+    async (item: PurchaseInput) => {
+      await api.purchaseProduct(item)
       await refreshStock()
-      setPurchasedItems((previous) => [
-        ...previous.filter(
-          (purchased) => purchased.name !== item.name || purchased.unit !== item.unit,
-        ),
-        item,
-      ])
+      setPurchasedItems((previous) => {
+        const alreadyBought = previous.find(
+          (purchased) => purchased.name === item.name && purchased.unit === item.unit,
+        )
+        if (!alreadyBought) return [...previous, item]
+        // Покупали этот же продукт в этой же единице несколько раз — показываем суммарно.
+        return previous.map((purchased) =>
+          purchased === alreadyBought
+            ? {
+                ...purchased,
+                quantity: Math.round((purchased.quantity + item.quantity) * 100) / 100,
+              }
+            : purchased,
+        )
+      })
     },
     [refreshStock],
   )

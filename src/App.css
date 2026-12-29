@@ -658,10 +658,41 @@
   flex: 1 1 120px;
 }
 
-.shopping-amount {
-  color: #2f7d4f;
+.shopping-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.shopping-qty-input,
+.shopping-unit-select {
+  padding: 7px 9px;
+  border: 1px solid #cfd9d1;
+  border-radius: 9px;
+  background: #ffffff;
+  color: #1f2a24;
+  outline: none;
+  min-width: 0;
+}
+
+.shopping-qty-input {
+  width: 78px;
+  text-align: right;
   font-weight: 700;
-  white-space: nowrap;
+  color: #2f7d4f;
+  font-variant-numeric: tabular-nums;
+}
+
+.shopping-qty-input:focus,
+.shopping-unit-select:focus {
+  border-color: #2f7d4f;
+  box-shadow: 0 0 0 3px rgba(47, 125, 79, 0.15);
+}
+
+.shopping-qty-input:disabled,
+.shopping-unit-select:disabled {
+  opacity: 0.6;
 }
 
 .shopping-for {
