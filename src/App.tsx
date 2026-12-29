@@ -10,12 +10,13 @@ import type {
   ShoppingListResponse,
   UnitOption,
 } from './api'
+import { CalendarTab } from './components/CalendarTab'
 import { FridgeTab } from './components/FridgeTab'
 import { RecipesTab } from './components/RecipesTab'
 import { ShoppingListTab } from './components/ShoppingListTab'
 import { getErrorMessage } from './format'
 
-type Tab = 'fridge' | 'recipes' | 'shopping'
+type Tab = 'fridge' | 'recipes' | 'shopping' | 'calendar'
 
 interface ShoppingResult {
   ids: number[]
@@ -123,6 +124,15 @@ function App() {
       await refreshRecipes()
     },
     [refreshRecipes],
+  )
+
+  // Приготовили блюдо: backend списал продукты и записал его в календарь — обновляем остатки и рецепты.
+  const handleCookRecipe = useCallback(
+    async (id: number, date: string) => {
+      await api.cookRecipe(id, date)
+      await refreshStock()
+    },
+    [refreshStock],
   )
 
   const toggleSelected = useCallback((id: number) => {
@@ -260,6 +270,13 @@ function App() {
             Список покупок
             {selectedIds.length > 0 && <span className="tab-count">{selectedIds.length}</span>}
           </button>
+          <button
+            type="button"
+            className={tab === 'calendar' ? 'tab tab-active' : 'tab'}
+            onClick={() => setTab('calendar')}
+          >
+            Календарь
+          </button>
         </nav>
       </header>
 
@@ -282,6 +299,8 @@ function App() {
             onToggleSelected={toggleSelected}
             onCreateRecipe={handleCreateRecipe}
             onDeleteRecipe={handleDeleteRecipe}
+            onCookRecipe={handleCookRecipe}
+            onGoToCalendar={() => setTab('calendar')}
           />
         )}
 
@@ -299,6 +318,10 @@ function App() {
             onRemove={removeSelected}
             onGoToRecipes={() => setTab('recipes')}
           />
+        )}
+
+        {tab === 'calendar' && (
+          <CalendarTab refreshKey={dataVersion} onGoToRecipes={() => setTab('recipes')} />
         )}
       </main>
     </div>

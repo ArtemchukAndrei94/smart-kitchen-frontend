@@ -91,6 +91,14 @@ export interface PurchaseInput {
   unit: UnitCode
 }
 
+/** Запись календаря приготовленного. date — "ГГГГ-ММ-ДД"; recipeId = null, если рецепт удалён. */
+export interface CookedDish {
+  id: number
+  recipeId: number | null
+  recipeTitle: string
+  date: string
+}
+
 export class ApiError extends Error {
   status: number
 
@@ -145,6 +153,15 @@ export const api = {
     request<RecipeView>('/api/recipes', { method: 'POST', body: JSON.stringify(input) }),
   deleteRecipe: (id: number) =>
     request<void>(`/api/recipes/${id}`, { method: 'DELETE' }),
+  /** Приготовить блюдо: backend спишет продукты с кухни и запишет блюдо в календарь на дату. */
+  cookRecipe: (id: number, date: string) =>
+    request<CookedDish>(`/api/recipes/${id}/cook`, {
+      method: 'POST',
+      body: JSON.stringify({ date }),
+    }),
+  /** Приготовленные блюда за месяц "ГГГГ-ММ". */
+  getCalendar: (month: string) =>
+    request<CookedDish[]>(`/api/calendar?month=${encodeURIComponent(month)}`),
   getShoppingList: (recipeIds: number[]) =>
     request<ShoppingListResponse>('/api/shopping-list', {
       method: 'POST',

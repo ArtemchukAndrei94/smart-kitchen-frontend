@@ -1,9 +1,15 @@
 import { useState } from 'react'
 import type { RecipeInput, RecipeView, UnitOption } from '../api'
-import { formatQuantity, getErrorMessage, unitLabel } from '../format'
+import { formatDateRu, formatQuantity, getErrorMessage, toIsoDate, unitLabel } from '../format'
 import { RecipeForm } from './RecipeForm'
 
 type Filter = 'all' | 'cookable' | 'missing'
+
+interface CookFeedback {
+  id: number
+  kind: 'success' | 'error'
+  text: string
+}
 
 interface RecipesTabProps {
   recipes: RecipeView[]
@@ -12,6 +18,8 @@ interface RecipesTabProps {
   onToggleSelected: (id: number) => void
   onCreateRecipe: (input: RecipeInput) => Promise<void>
   onDeleteRecipe: (id: number) => Promise<void>
+  onCookRecipe: (id: number, date: string) => Promise<void>
+  onGoToCalendar: () => void
 }
 
 export function RecipesTab({
@@ -21,11 +29,46 @@ export function RecipesTab({
   onToggleSelected,
   onCreateRecipe,
   onDeleteRecipe,
+  onCookRecipe,
+  onGoToCalendar,
 }: RecipesTabProps) {
   const [filter, setFilter] = useState<Filter>('all')
   const [showForm, setShowForm] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
   const [deletingId, setDeletingId] = useState<number | null>(null)
+  // Дата «когда приготовили» для каждого рецепта (по умолчанию — сегодня) и состояние готовки.
+  const [cookDates, setCookDates] = useState<Record<number, string>>({})
+  const [cookingId, setCookingId] = useState<number | null>(null)
+  const [cookFeedback, setCookFeedback] = useState<CookFeedback | null>(null)
+  // Сегодняшняя дата по умолчанию — считается один раз при открытии вкладки.
+  const [todayIso] = useState(() => toIsoDate(new Date()))
+
+  const handleCook = async (recipe: RecipeView) => {
+    if (cookingId !== null) return
+    const date = cookDates[recipe.id] ?? todayIso
+    setCookFeedback(null)
+    if (!date) {
+      setCookFeedback({
+        id: recipe.id,
+        kind: 'error',
+        text: 'Укажите дату, когда приготовили блюдо',
+      })
+      return
+    }
+    setCookingId(recipe.id)
+    try {
+      await onCookRecipe(recipe.id, date)
+      setCookFeedback({
+        id: recipe.id,
+        kind: 'success',
+        text: `Добавлено в календарь на ${formatDateRu(date, true)}. Продукты списаны с кухни.`,
+      })
+    } catch (error) {
+      setCookFeedback({ id: recipe.id, kind: 'error', text: getErrorMessage(error) })
+    } finally {
+      setCookingId(null)
+    }
+  }
 
   const cookableCount = recipes.filter((recipe) => recipe.canCook).length
   const missingCount = recipes.length - cookableCount
@@ -175,6 +218,63 @@ export function RecipesTab({
                 >
                   {deletingId === recipe.id ? 'Удаляем…' : 'Удалить'}
                 </button>
+              </div>
+
+              <div className="cook-box">
+                <div className="cook-controls">
+                  <label className="cook-date-label">
+                    <span>Когда приготовили:</span>
+                    <input
+                      type="date"
+                      className="cook-date"
+                      value={cookDates[recipe.id] ?? todayIso}
+                      onChange={(event) => {
+                        const value = event.target.value
+                        setCookDates((previous) => ({ ...previous, [recipe.id]: value }))
+                        if (cookFeedback?.id === recipe.id) setCookFeedback(null)
+                      }}
+                      aria-label={`Когда приготовили: ${recipe.title}`}
+                      disabled={cookingId === recipe.id}
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-small"
+                    onClick={() => void handleCook(recipe)}
+                    disabled={!recipe.canCook || cookingId !== null}
+                    title={
+                      recipe.canCook
+                        ? 'Списать продукты с кухни и записать блюдо в календарь'
+                        : 'Не хватает продуктов — сначала докупите их'
+                    }
+                  >
+                    {cookingId === recipe.id ? 'Готовим…' : 'Приготовить'}
+                  </button>
+                </div>
+                {!recipe.canCook && (
+                  <p className="cook-hint">
+                    Приготовить можно, когда на кухне хватает всех продуктов.
+                  </p>
+                )}
+                {cookFeedback?.id === recipe.id && (
+                  <p
+                    className={
+                      cookFeedback.kind === 'error'
+                        ? 'cook-feedback cook-feedback-error'
+                        : 'cook-feedback'
+                    }
+                  >
+                    {cookFeedback.text}
+                    {cookFeedback.kind === 'success' && (
+                      <>
+                        {' '}
+                        <button type="button" className="link-button" onClick={onGoToCalendar}>
+                          Открыть календарь
+                        </button>
+                      </>
+                    )}
+                  </p>
+                )}
               </div>
             </article>
           ))}
