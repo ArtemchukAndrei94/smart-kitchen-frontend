@@ -132,11 +132,11 @@ export function FridgeTab({ products, units, onCreate, onUpdate, onDelete }: Fri
 
       <section className="card">
         <div className="card-header">
-          <h2>Что лежит в холодильнике</h2>
+          <h2>Что есть на кухне</h2>
           <span className="muted">{products.length} поз.</span>
         </div>
         {products.length === 0 ? (
-          <p className="empty">Холодильник пуст — добавьте первый продукт.</p>
+          <p className="empty">На кухне пока нет продуктов — добавьте первый.</p>
         ) : (
           <ul className="product-list">
             {products.map((product) => (

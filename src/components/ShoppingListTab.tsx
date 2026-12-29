@@ -30,7 +30,7 @@ export function ShoppingListTab({
         <h2>Список покупок пока пуст</h2>
         <p className="muted">
           Отметьте блюда на вкладке «Рецепты» — мы посчитаем, чего не хватает с учётом того, что уже
-          есть в холодильнике.
+          есть на кухне.
         </p>
         <button type="button" className="btn btn-primary" onClick={onGoToRecipes}>
           Перейти к рецептам
@@ -63,7 +63,7 @@ export function ShoppingListTab({
 
       {selectedRecipes.length > 1 && (
         <p className="hint">
-          Продукты учитываются суммарно на все выбранные блюда: остаток в холодильнике вычитается один
+          Продукты учитываются суммарно на все выбранные блюда: остаток на кухне вычитается один
           раз.
         </p>
       )}
@@ -74,7 +74,7 @@ export function ShoppingListTab({
 
       {!loading && !error && shoppingList && shoppingList.items.length === 0 && (
         <div className="success-box">
-          Всё есть в холодильнике — покупать ничего не нужно 🎉
+          Всё есть на кухне — покупать ничего не нужно 🎉
         </div>
       )}
 

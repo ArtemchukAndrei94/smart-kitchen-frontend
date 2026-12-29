@@ -159,7 +159,7 @@ function App() {
     }
   }, [selectedIds, dataVersion])
 
-  // Результат актуален, только если он получен для текущей выборки и текущего состава холодильника.
+  // Результат актуален, только если он получен для текущей выборки и текущего состава продуктов на кухне.
   const currentShopping =
     shoppingResult?.ids === selectedIds && shoppingResult.version === dataVersion
       ? shoppingResult
@@ -212,7 +212,7 @@ function App() {
             className={tab === 'fridge' ? 'tab tab-active' : 'tab'}
             onClick={() => setTab('fridge')}
           >
-            Холодильник <span className="tab-count">{products.length}</span>
+            Продукты <span className="tab-count">{products.length}</span>
           </button>
           <button
             type="button"
